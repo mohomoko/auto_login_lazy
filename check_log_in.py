@@ -7,20 +7,25 @@ import os
 import urllib.request
 
 
-def load_json(fp:str="credential.json"):
-    """
-    Load a JSON file and return the contents.
-    
-    Args:
-        fp (str): The file path to the JSON file to load.
-    
-    Returns:
-        tuple: A tuple containing the values of "user", "pass", "status", and "login" from the JSON file.
-    """
+def load_links(fp="all_links.json"):
     with open(fp, "r") as f:
-        _dict = json.load(f)
-    # print(f"==>> _dict: {_dict}")
-    return _dict["user"], _dict["pass"], _dict["status"], _dict["login"]
+        data = json.load(f)
+    return data["status"], data["login"], data["logout"]
+
+
+def load_active_user():
+    with open("active_user.json", "r") as f:
+        active_id = json.load(f)["active_id"]
+
+    with open("all_credentials.json", "r") as f:
+        users = json.load(f)
+
+    user = users[active_id]
+    # # Uncomment to see your users info
+    # print(f"{users = }")
+    # print(f"{active_id = }")
+    # print(f"{user = }")
+    return user["u"], user["p"]
 
 
 def clear_terminal():
@@ -39,7 +44,8 @@ def clear_terminal():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
-USER_, PASS_, STATUS_LINK, LOGIN_LINK = load_json()
+STATUS_LINK, LOGIN_LINK, LOGOUT_LINK = load_links()
+USER_, PASS_ = load_active_user()
 
 
 def post_data_request(session, login_data):
@@ -58,15 +64,10 @@ def post_data_request(session, login_data):
         The function will decode the username and password from base64 before making the request.
     """
     _login_user, _login_pass = login_data['username'], login_data['password']
-    login_data['username'] = b64decode(_login_user).decode('utf-8')
-    # # Uncomment This Block for see your "username"
-    # print(f"==>> login_data['username']: {login_data['username']}")
-    # print(f"==>> type(login_data['username']): {type(login_data['username'])}")
-    login_data['password'] = b64decode(_login_pass).decode('utf-8')
-    # # Uncomment for see your "password"
-    # print(f"==>> login_data['password']: {login_data['password']}")
-    # print(f"==>> type(login_data['password']): {type(login_data['password'])}")
-    
+    login_data['username'] = b64decode(_login_user).decode('utf-8').strip()
+    login_data['password'] = b64decode(_login_pass).decode('utf-8').strip()
+    # # Uncomment for see your "username" and "password"
+    # print(f"{login_data = }")  # Print/Checking Login Data
     login_action_url = LOGIN_LINK # login page url
     res = session.post(login_action_url, data=login_data)
     return res
@@ -177,8 +178,7 @@ def start_login_session(proxy=None, _debug=False):
     print(f"==>> Logged in? {'✅ YES!' if logged_in_condition else '❌ No!'}")
     return session, logged_in_condition
 
-if __name__ == '__main__':
-    debug = False  # for comparing code with your last terminal output, Change this: True
+def run_main(main, debug):
     try:
         main(debug=debug)
         print(' Exiting ')
@@ -186,7 +186,11 @@ if __name__ == '__main__':
         print("Exception:")
         print(f"==>> {e.args}")
         proxies = urllib.request.getproxies()
-        print(f"==>> you are using proxy:\n{proxies}")
+        print(f"==>> Are you using proxy? <<==:\n{proxies}")
         print(' Exiting ')
-    for i in trange(100, ascii=True):
+    for _ in trange(100, ascii=True):
         sleep(0.03)
+
+if __name__ == '__main__':
+    debug = False  # for comparing code with your last terminal output, Change this: True
+    run_main(main, debug)
