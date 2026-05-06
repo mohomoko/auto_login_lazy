@@ -8,12 +8,51 @@ import urllib.request
 
 
 def load_links(fp="all_links.json"):
+    """
+    Load status, login, and logout links from a JSON file.
+
+    Args:
+        fp (str, optional): File path to the links JSON file. Defaults to "all_links.json".
+            The JSON file should contain keys: "status", "login", and "logout".
+
+    Returns:
+        tuple: A tuple containing three strings: (status_link, login_link, logout_link)
+
+    Raises:
+        FileNotFoundError: If the specified file does not exist.
+        KeyError: If the JSON file is missing any of the required keys.
+        json.JSONDecodeError: If the file contains invalid JSON.
+    """
     with open(fp, "r") as f:
         data = json.load(f)
     return data["status"], data["login"], data["logout"]
 
 
 def load_active_user():
+    """
+    Load the username and password of the currently active user.
+
+    Reads the active user ID from "active_user.json", then retrieves the
+    corresponding user credentials from "all_credentials.json".
+
+    Args:
+        None
+
+    Returns:
+        tuple: A tuple containing two strings: (username, password)
+
+    Raises:
+        FileNotFoundError: If either "active_user.json" or "all_credentials.json" does not exist.
+        KeyError: If "active_user.json" doesn't contain the "active_id" key, or if the
+            active_id is not found in "all_credentials.json", or if the user object
+            is missing "u" or "p" keys.
+        json.JSONDecodeError: If either file contains invalid JSON.
+
+    Notes:
+        - Expected file structure for "active_user.json": {"active_id": "some_id"}
+        - Expected file structure for "all_credentials.json": {"user_id": {"u": "username", "p": "password"}}
+        - Uncomment the print statements for debugging user information
+    """
     with open("active_user.json", "r") as f:
         active_id = json.load(f)["active_id"]
 
@@ -179,6 +218,31 @@ def start_login_session(proxy=None, _debug=False):
     return session, logged_in_condition
 
 def run_main(main, debug):
+    """
+    Execute the main function with error handling and a loading animation.
+
+    Attempts to run the provided main function with the given debug flag.
+    If an exception occurs, it prints the error details and any proxy settings.
+    After execution (whether successful or not), displays a loading animation
+    before exiting.
+
+    Args:
+        main (callable): The main function to execute. This function should accept
+            a `debug` keyword argument.
+        debug (bool): Debug flag to pass to the main function. Controls verbose
+            output or test mode.
+
+    Returns:
+        None
+
+    Notes:
+        - Displays 'Exiting' message after function completion
+        - On exception: prints exception arguments and any configured system proxies
+        - Shows a progress bar for 100 iterations with ASCII characters
+        - Includes a 0.03 second delay between each progress bar update
+        - Requires `urllib.request`, `time.sleep`, and `tqdm.trange` to be imported
+          (trange from tqdm, sleep from time)
+    """
     try:
         main(debug=debug)
         print(' Exiting ')
